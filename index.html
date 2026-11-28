@@ -4,7 +4,7 @@
 <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <title>Vínculo Sagrado</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#09080d;font-family:Georgia,'Times New Roman',serif}#game{display:block;width:100vw;height:100vh;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}#touch{position:fixed;inset:0;pointer-events:none;display:none}#touch .b{position:absolute;bottom:18px;width:68px;height:68px;border:2px solid #fff4;border-radius:50%;background:#17131d99;color:white;font-size:23px;pointer-events:auto;user-select:none;text-shadow:1px 1px #000}#left{left:20px}.right{left:98px}.jump{right:108px}.atk{right:20px}.dash{right:20px;bottom:98px!important}.skill{right:108px;bottom:98px!important}.heal{left:20px;bottom:98px!important}@media(pointer:coarse),(max-width:900px){#touch{display:block}}
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#09080d;font-family:Georgia,'Times New Roman',serif}#game{display:block;width:100vw;height:100vh;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}#touch{position:fixed;inset:0;pointer-events:none;display:none}#touch .b{position:absolute;width:62px;height:62px;border:2px solid #fff5;border-radius:50%;background:#17131dcc;color:white;font-size:21px;pointer-events:auto;user-select:none;touch-action:none;text-shadow:1px 1px #000;z-index:20}#left{left:max(18px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom))}#right{left:max(88px,calc(env(safe-area-inset-left) + 70px));bottom:max(24px,env(safe-area-inset-bottom))}#heal{left:max(18px,env(safe-area-inset-left));bottom:max(96px,calc(env(safe-area-inset-bottom) + 72px))}#jump{right:max(88px,calc(env(safe-area-inset-right) + 70px));bottom:max(24px,env(safe-area-inset-bottom))}#atk{right:max(18px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom))}#dash{right:max(18px,env(safe-area-inset-right));bottom:max(96px,calc(env(safe-area-inset-bottom) + 72px))}#skill{right:max(88px,calc(env(safe-area-inset-right) + 70px));bottom:max(96px,calc(env(safe-area-inset-bottom) + 72px))}@media(pointer:coarse),(max-width:900px){#touch{display:block}}
 </style>
 </head>
 <body>
@@ -30,13 +30,16 @@ const zones=[
 function rects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function plat(x,y,w,h=24){platforms.push({x,y,w,h})}
 function setupZone(z){platforms=[];enemies=[];projectiles=[];hazards=[];boss=null;zone=z;let base=zones[z].start;
- plat(base,600,1800,120);plat(base+260,500,180,24);plat(base+520,430,170,24);plat(base+820,510,180,24);plat(base+1120,470,150,24);plat(base+1450,520,180,24);
- if(z===0){for(let i=0;i<4;i++)enemies.push({x:base+650+i*180,y:520,w:36,h:48,hp:35,kind:'shade',vx:0});spawnBoss(z)}
- if(z===1){for(let i=0;i<5;i++)enemies.push({x:base+350+i*260,y:520,w:38,h:48,hp:42,kind:'knight',vx:0});spawnBoss(z)}
+ const ground=H>640?620:Math.round(H*.82);
+ plat(base,ground,zones[z].length+400,180);
+ plat(base+260,ground-120,180,24);plat(base+520,ground-190,170,24);plat(base+820,ground-110,180,24);plat(base+1120,ground-150,150,24);plat(base+1450,ground-100,180,24);
+
+ if(z===0){for(let i=0;i<4;i++)enemies.push({x:base+650+i*180,y:ground-48,w:36,h:48,hp:35,kind:'shade',vx:0});spawnBoss(z)}
+ if(z===1){for(let i=0;i<5;i++)enemies.push({x:base+350+i*260,y:ground-48,w:38,h:48,hp:42,kind:'knight',vx:0});spawnBoss(z)}
  if(z===2){spawnBoss(z)}
- player.x=base+120;player.y=400;player.vx=0;player.vy=0;player.hp=player.maxHp;cam.x=0;
+ player.x=base+120;player.y=ground-player.h;player.vx=0;player.vy=0;player.hp=player.maxHp;cam.x=0;
 }
-function spawnBoss(z){let base=zones[z].start;let names=['YAMIR','FLORENCIA','CANGERNOSO'];let hp=[240,320,500][z];boss={name:names[z],x:base+1500,y:z===2?390:520,w:z===2?170:62,h:z===2?210:82,hp,maxHp:hp,phase:1,state:'intro',timer:100,telegraph:0,dir:-1,hit:0};}
+function spawnBoss(z){let base=zones[z].start;let names=['YAMIR','FLORENCIA','CANGERNOSO'];let hp=[240,320,500][z];const ground=H>640?620:Math.round(H*.82);boss={name:names[z],x:base+1500,y:z===2?ground-210:ground-82,w:z===2?170:62,h:z===2?210:82,hp,maxHp:hp,phase:1,state:'intro',timer:100,telegraph:0,dir:-1,hit:0};}
 function jumpPressed(){return keys.ArrowUp||keys.KeyW||keys.Space}
 function attackPressed(){return keys.KeyJ||keys.KeyZ}
 function parryPressed(){return keys.KeyX||keys.ShiftLeft}
