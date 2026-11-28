@@ -14,10 +14,10 @@
 'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 let W=1280,H=720,DPR=1;
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);if(typeof scene!=='undefined'&&scene==='game'){setupZone(zone)}}addEventListener('resize',resize);resize();
 const C={};
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();});addEventListener('keyup',e=>keys[e.code]=false);
-function bind(id,code){const el=document.getElementById(id);let set=v=>{keys[code]=v};el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);set(true)});el.addEventListener('pointerup',e=>{set(false)});el.addEventListener('pointercancel',e=>{set(false)})}
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();});addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+function bind(id,code){const el=document.getElementById(id);let set=v=>{keys[code]=v};el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}set(true)});el.addEventListener('pointerup',e=>{set(false)});el.addEventListener('pointercancel',e=>{set(false)});el.addEventListener('lostpointercapture',e=>{set(false)})}
 bind('left','ArrowLeft');bind('right','ArrowRight');bind('jump','ArrowUp');bind('atk','KeyJ');bind('dash','KeyL');bind('skill','KeyK');bind('heal','KeyH');
 let scene='title',time=0,last=0,shake=0,flash=0,zone=0,checkpoint=0;
 const player={x:180,y:0,vx:0,vy:0,w:34,h:62,ground:false,face:1,hp:100,maxHp:100,inv:0,attack:0,combo:0,attackCd:0,parry:0,parryCd:0,dash:0,dashCd:0,heals:3,healing:0,skillCd:0};
@@ -47,7 +47,7 @@ function dashPressed(){return keys.KeyL||keys.KeyC}
 function skillPressed(){return keys.KeyK||keys.KeyQ}
 function healPressed(){return keys.KeyH||keys.KeyR}
 let down={};addEventListener('keydown',e=>{if(!down[e.code]){down[e.code]=true;if(scene==='title'&&e.code!=='')scene='intro';else if(scene==='intro'&&(e.code==='Enter'||e.code==='Space')){resetGame();scene='game'}}if(e.code==='Enter'&&scene==='victory'){resetGame();scene='game'}});
-addEventListener('keyup',e=>{down[e.code]=false});
+addEventListener('keyup',e=>{down[e.code]=false});addEventListener('visibilitychange',()=>{if(document.hidden)for(const k in keys)keys[k]=false});
 function resetGame(){zone=0;checkpoint=0;player.hp=100;player.heals=3;setupZone(0)}
 function burst(x,y,n,color='#d6b26a'){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-0.5)*7,vy:(Math.random()-0.7)*7,life:20+Math.random()*25,color,size:2+Math.random()*4})}
 function shakeCam(n=10){shake=Math.max(shake,n)}
@@ -61,8 +61,8 @@ function update(dt){time+=dt;if(scene==='title'||scene==='intro'||scene==='victo
  if(skillPressed()&&player.skillCd<=0){player.skillCd=80;projectiles.push({x:player.x+player.face*24,y:player.y+22,vx:player.face*9,vy:0,w:18,h:18,life:85,damage:26,friendly:true,color:'#76d4cb'});burst(player.x+player.face*26,player.y+25,8,'#75d7d0')}
  if(healPressed()&&player.heals>0&&player.hp<player.maxHp&&player.healing<=0&&player.ground){player.healing=50;player.heals--;setTimeout(()=>{if(scene==='game')player.hp=Math.min(player.maxHp,player.hp+35)},700)}
  player.vy+=0.58;player.x+=player.vx;player.y+=player.vy;player.ground=false;
- for(let p of platforms){if(player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h-p.vy<=p.y+4&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.ground=true}}
- let base=zones[zone].start,length=zones[zone].length;if(player.x<base)player.x=base;if(player.x>base+length)player.x=base+length-player.w;if(player.y>780){damagePlayer(30);player.x=base+120;player.y=430}
+ for(let p of platforms){const oldBottom=player.y+player.h-player.vy;const bottom=player.y+player.h;if(player.x+player.w>p.x&&player.x<p.x+p.w&&bottom>=p.y&&oldBottom<=p.y+5&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.ground=true}}
+ let base=zones[zone].start,length=zones[zone].length;if(player.x<base)player.x=base;if(player.x>base+length)player.x=base+length-player.w;const ground=H>640?620:Math.round(H*.82);if(player.y>H+160||player.y>ground+260){damagePlayer(30);player.x=base+120;player.y=ground-player.h;player.vx=0;player.vy=0;player.ground=true}
  for(let e of enemies){let dist=boss?999:player.x-e.x;e.vx=Math.sign(player.x-(e.x+e.w/2))*1.2;e.x+=e.vx;if(Math.abs(player.x-e.x)<45&&player.attack>8){ } if(rects(player,e)&&player.inv<=0){damagePlayer(12);e.vx*= -8}}
  enemies=enemies.filter(e=>e.hp>0);
  updateBoss(dt);for(let q of projectiles){q.x+=q.vx;q.y+=q.vy;q.life-=dt;if(q.friendly){for(let e of enemies)if(rects(e,q)){e.hp-=q.damage;burst(q.x,q.y,10,'#75d7d0');q.dead=true}if(boss&&rects(boss,q)){boss.hp-=q.damage;boss.hit=8;burst(q.x,q.y,14,'#75d7d0');q.dead=true;shakeCam(5)}}else if(rects(player,q)&&player.inv<=0){if(player.parry>0){burst(q.x,q.y,14,'#e8d778');q.dead=true;shakeCam(10)}else damagePlayer(q.damage||12);q.dead=true}}projectiles=projectiles.filter(q=>!q.dead&&q.life>0);
